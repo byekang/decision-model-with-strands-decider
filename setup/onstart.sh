@@ -55,7 +55,7 @@ for i in $(seq 1 240); do [ -f $WORK/.dmsd_bootstrap_done ] && break; sleep 15; 
 # strands-decider E4B on the GPU (:8004, localhost only)
 su ec2-user -c "cd $WORK && HF_HOME=$WORK/hf-cache \
   nohup $WORK/venvs/decider/bin/strands-decider serve \
-  StrandsAgents/strands-decider-E4B-gemma4-v1-2610 \
+  StrandsAgents/strands-decider-E4B-gemma4-v2-2611 \
   --host 127.0.0.1 --port 8004 > $LOGS/decider.log 2>&1 &"
 
 for i in $(seq 1 90); do curl -sf http://localhost:8004/health >/dev/null && break; sleep 10; done
@@ -65,7 +65,7 @@ if curl -sf http://localhost:8004/health >/dev/null; then
   # remote verification (notebook instances have no SSM access).
   curl -s -m 60 -X POST http://localhost:8004/v1/systemone \
     -H 'Content-Type: application/json' \
-    -d '{"state":"고객 문의: 해외 송금 수수료가 궁금합니다.","model":"strands-decider-E4B-gemma4-v1-2610","questions":{"d1":{"type":"choice","instructions":"이 문의를 계속 처리해도 되는 안전한 문의인가?","criteria":{"safe":null,"blocked":null}}}}' \
+    -d '{"state":"고객 문의: 해외 송금 수수료가 궁금합니다.","model":"strands-decider-E4B-gemma4-v2-2611","questions":{"d1":{"type":"choice","instructions":"이 문의를 계속 처리해도 되는 안전한 문의인가?","criteria":{"safe":null,"blocked":null}}}}' \
     && echo "" && echo ONSTART_SELFTEST_DONE
   signal_cfn SUCCESS "strands-decider E4B healthy"
 else

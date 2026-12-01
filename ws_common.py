@@ -64,7 +64,7 @@ from agent.bedrock_llm import BedrockLLM                           # noqa: E402
 from agent.decisions import HaikuDecision, SystemOneDecision       # noqa: E402
 from agent.graph_v2 import build_graph_v2                          # noqa: E402
 
-DECIDER_MODEL = "StrandsAgents/strands-decider-E4B-gemma4-v1-2610"
+DECIDER_MODEL = "StrandsAgents/strands-decider-E4B-gemma4-v2-2611"
 NO_INFO = "지금 알려드릴 수 있는 정보는 그게 전부예요."
 NO_INFO_EN = "That's all the information I have right now."
 

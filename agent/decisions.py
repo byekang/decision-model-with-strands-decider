@@ -20,7 +20,7 @@ from .prompts import HAIKU_DECISION_SYSTEM
 
 FALLBACKS = {"d1": "in_scope", "d2": "general_faq", "d4": "clarify"}  # d3 -> first tool
 
-DECIDER_MODEL = "StrandsAgents/strands-decider-E4B-gemma4-v1-2610"
+DECIDER_MODEL = "StrandsAgents/strands-decider-E4B-gemma4-v2-2611"
 
 
 @dataclass
@@ -80,7 +80,7 @@ class SystemOneDecision:
     """Typed decision via a /v1/systemone server (default: the local
     strands-decider E4B server launched by setup/onstart.sh on :8004)."""
 
-    name = "strands-decider-e4b"
+    name = "strands-decider-e4b-v2"
 
     def __init__(self, model: str = DECIDER_MODEL, port: int | None = None,
                  host: str | None = None):

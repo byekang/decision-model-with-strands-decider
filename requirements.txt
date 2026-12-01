@@ -11,4 +11,4 @@ ipykernel
 # torch (CPU wheel: pip install torch --index-url https://download.pytorch.org/whl/cpu)
 # laya
 # decision server (separate venv, installed by setup/bootstrap.sh):
-# strands-decider==0.3.0
+# strands-decider==0.4.0  (v2 models require >=0.4.0)
