@@ -44,8 +44,18 @@ echo "export STRANDS_PORT=8004"      >> /etc/profile.d/dmsd.sh
 # laya (notebook 06): large CPU-torch install, run in background
 nohup su ec2-user -c "$PY/pip install -q torch --index-url https://download.pytorch.org/whl/cpu && $PY/pip install -q laya" > $LOGS/laya-install.log 2>&1 &
 
-# wait for the one-time bootstrap (first boot: venv/model still downloading)
-for i in $(seq 1 240); do [ -f $WORK/.dmsd_bootstrap_done ] && break; sleep 15; done
+# wait for the one-time bootstrap (first boot: venv/model still downloading);
+# fail fast if bootstrap recorded a failure marker
+for i in $(seq 1 240); do
+  [ -f $WORK/.dmsd_bootstrap_done ] && break
+  [ -f $WORK/.dmsd_bootstrap_failed ] && {
+    echo ONSTART_BOOTSTRAP_FAILED
+    tail -n 40 $WORK/logs/bootstrap.log || true
+    signal_cfn FAILURE "bootstrap failed (see ~/SageMaker/logs/bootstrap.log)"
+    exit 1
+  }
+  sleep 15
+done
 [ -f $WORK/.dmsd_bootstrap_done ] || {
   echo ONSTART_BOOTSTRAP_TIMEOUT
   signal_cfn FAILURE "bootstrap (venv/model download) did not finish"
