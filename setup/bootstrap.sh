@@ -3,7 +3,8 @@
 # (ml.g5.2xlarge: strands-decider serves the E4B v2 decision model on the local
 # GPU — no separate server instance; see the CloudFormation stack).
 # Run as root (nohup'd from the notebook lifecycle-config OnCreate).
-# Downloads ~16GB of model weights (single full-checkpoint repo); takes ~10-15 min on first boot.
+# Downloads ~16GB of model weights (single full-checkpoint repo); takes ~15-20 min
+# on first boot (full stack creation measured ~30 min end to end).
 # Everything lands under /home/ec2-user/SageMaker so it survives stop/start.
 #
 # strands-decider 0.4.0 requires Python >= 3.11, but the notebook's anaconda
