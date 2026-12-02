@@ -10,6 +10,7 @@ set -x
 WORK=/home/ec2-user/SageMaker
 PY=/home/ec2-user/anaconda3/envs/python3/bin
 LOGS=$WORK/logs
+REPO_SETUP_DIR=$WORK/decision-model-with-strands-decider/setup
 mkdir -p $LOGS
 chown ec2-user:ec2-user $LOGS
 exec >> $LOGS/onstart.log 2>&1
@@ -43,6 +44,16 @@ echo "export STRANDS_PORT=8004"      >> /etc/profile.d/dmsd.sh
 
 # laya (notebook 06): large CPU-torch install, run in background
 nohup su ec2-user -c "$PY/pip install -q torch --index-url https://download.pytorch.org/whl/cpu && $PY/pip install -q laya" > $LOGS/laya-install.log 2>&1 &
+
+# self-repair: if the server venv's interpreter is broken (e.g. it was ever
+# built outside the persistent volume and a stop/start wiped it), redo the
+# bootstrap synchronously before waiting on it
+if [ -f $WORK/.dmsd_bootstrap_done ] && ! su ec2-user -c "$WORK/venvs/decider/bin/python -V" >/dev/null 2>&1; then
+  echo ONSTART_VENV_BROKEN_REBOOTSTRAP
+  rm -f $WORK/.dmsd_bootstrap_done
+  rm -rf $WORK/venvs/decider
+  bash $REPO_SETUP_DIR/bootstrap.sh || true
+fi
 
 # wait for the one-time bootstrap (first boot: venv/model still downloading);
 # fail fast if bootstrap recorded a failure marker
