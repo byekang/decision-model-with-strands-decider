@@ -1,4 +1,4 @@
-"""Decision backends: Haiku 4.5 via Bedrock (Arm A) and the strands-decider
+"""Decision backends: Haiku 5.5 via Bedrock (Arm A) and the strands-decider
 /v1/systemone server (Arm B).
 
 Both receive the same question text and label set. Invalid outputs fall back to a
@@ -39,7 +39,7 @@ def _fallback(decision_id: str, choices: list[str]) -> str:
 
 
 class HaikuDecision:
-    name = "haiku-4-5"
+    name = "haiku-5-5"
 
     def __init__(self, client, model_id: str, price: dict):
         self.client = client
@@ -53,6 +53,7 @@ class HaikuDecision:
         t0 = time.perf_counter()
         resp = self.client.messages.create(
             model=self.model_id, max_tokens=64,
+            thinking={"type": "disabled"},   # label-only answer: no reasoning tokens
             system=HAIKU_DECISION_SYSTEM,
             messages=[{"role": "user", "content": user}],
         )

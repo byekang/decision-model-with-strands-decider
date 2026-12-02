@@ -1,4 +1,4 @@
-"""Thin Sonnet 4.5 wrapper for reasoning nodes (specialist summary, final respond)."""
+"""Thin Sonnet 5.5 wrapper for reasoning nodes (specialist summary, final respond)."""
 
 import time
 from dataclasses import dataclass
@@ -16,11 +16,16 @@ class LLMResult:
 
 
 class BedrockLLM:
-    def __init__(self, client, model_id: str, price: dict, name: str = "sonnet-4-5"):
+    def __init__(self, client, model_id: str, price: dict, name: str = "sonnet-5-5",
+                 thinking: dict | None = None):
         self.client = client
         self.model_id = model_id
         self.price = price
         self.name = name
+        # thinking config forwarded to every call. The workshop keeps thinking
+        # off for short support replies: Sonnet 5.5 accepts
+        # {"type": "between_tools"}; Haiku 5.5 accepts {"type": "disabled"}.
+        self.thinking = thinking
 
     def generate(self, *, system: str, user: str, max_tokens: int = 400,
                  stream: bool = False, on_text=None) -> LLMResult:
@@ -29,11 +34,13 @@ class BedrockLLM:
         first-token timing — the number that matters for perceived latency."""
         t0 = time.perf_counter()
         first_at = None
+        extra = {"thinking": self.thinking} if self.thinking else {}
         if stream:
             chunks = []
             with self.client.messages.stream(
                 model=self.model_id, max_tokens=max_tokens,
                 system=system, messages=[{"role": "user", "content": user}],
+                **extra,
             ) as s:
                 for piece in s.text_stream:
                     if first_at is None:
@@ -47,6 +54,7 @@ class BedrockLLM:
             resp = self.client.messages.create(
                 model=self.model_id, max_tokens=max_tokens,
                 system=system, messages=[{"role": "user", "content": user}],
+                **extra,
             )
             text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
         ms = (time.perf_counter() - t0) * 1000.0

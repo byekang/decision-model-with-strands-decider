@@ -180,7 +180,7 @@ NODE_DESC = _NODE_DESC[LANG]
 _UI = {
     "ko": {
         "customer": "고객", "agent": "상담 agent",
-        "decide": "판정", "gen": "생성(Sonnet 4.5)", "gen_prefix": "생성",
+        "decide": "판정", "gen": "생성(Sonnet 5.5)", "gen_prefix": "생성",
         "tool": "tool 실행",
         "auto": "tool 자동 선택(남은 후보 1개)",
         "summary": "요약(첫 줄)", "final": "--- 최종 응답 ---",
@@ -197,7 +197,7 @@ _UI = {
     },
     "en": {
         "customer": "customer", "agent": "support agent",
-        "decide": "decision", "gen": "generate (Sonnet 4.5)",
+        "decide": "decision", "gen": "generate (Sonnet 5.5)",
         "gen_prefix": "generate", "tool": "tool run",
         "auto": "tool auto-selected (single remaining option)",
         "summary": "summary (first line)", "final": "--- final reply ---",
@@ -219,7 +219,8 @@ UI = _UI[LANG]
 def make_clients():
     from anthropic import AnthropicBedrock
     client = AnthropicBedrock(aws_region="us-west-2", max_retries=8)
-    llm = BedrockLLM(client, BEDROCK_MODEL_IDS["sonnet-4-5"], PRICING["sonnet-4-5"])
+    llm = BedrockLLM(client, BEDROCK_MODEL_IDS["sonnet-5-5"], PRICING["sonnet-5-5"],
+                     thinking={"type": "between_tools"})   # short replies: thinking off
     return client, llm
 
 
@@ -227,8 +228,8 @@ def make_graphs():
     client, llm = make_clients()
     return {
         "Haiku": build_graph_v2(
-            HaikuDecision(client, BEDROCK_MODEL_IDS["haiku-4-5"],
-                          PRICING["haiku-4-5"]), llm),
+            HaikuDecision(client, BEDROCK_MODEL_IDS["haiku-5-5"],
+                          PRICING["haiku-5-5"]), llm),
         "StrandsDecider": build_graph_v2(SystemOneDecision(), llm),
     }, client
 
@@ -240,7 +241,7 @@ def _print_event(ev):
         print(f"      {UI['decide']}[{ev.get('decision','?').upper()}] -> {ev['label']}"
               f"   ({ev['latency_ms']:,.0f}ms{conf})")
     elif kind == "llm":
-        backend = ev.get("backend") or "Sonnet 4.5"
+        backend = ev.get("backend") or "Sonnet 5.5"
         print(f"      {UI['gen_prefix']}({backend})   ({ev['latency_ms']:,.0f}ms)")
     elif kind == "tool":
         print(f"      {UI['tool']}: {ev['node'].replace('tool:', '')}"
