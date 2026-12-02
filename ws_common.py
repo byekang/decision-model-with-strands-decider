@@ -185,6 +185,8 @@ _UI = {
         "auto": "tool 자동 선택(남은 후보 1개)",
         "summary": "요약(첫 줄)", "final": "--- 최종 응답 ---",
         "totals": ">>> [{arm}] 결정 {n}회 합계 {dec:,.0f}ms | 생성 {llm:,.0f}ms | e2e {e2e:,.0f}ms",
+        "first_line": ">>> [{arm}] 최종 응답 시작까지 {ms:,.0f}ms (streaming 첫 token 기준)",
+        "h_first": "**최종 응답 시작까지 (첫 token)**",
         "h_metric": "지표", "h_ratio": "배수", "h_ndec": "결정 횟수",
         "h_decsum": "**결정 latency 합계**", "h_llm": "생성(LLM) latency",
         "speedup": "**결정 계층 속도 차이: {r:,.1f}x** (e2e 단축 {d:,.0f}ms)",
@@ -200,6 +202,8 @@ _UI = {
         "auto": "tool auto-selected (single remaining option)",
         "summary": "summary (first line)", "final": "--- final reply ---",
         "totals": ">>> [{arm}] {n} decisions, total {dec:,.0f}ms | generation {llm:,.0f}ms | e2e {e2e:,.0f}ms",
+        "first_line": ">>> [{arm}] time to final reply: {ms:,.0f}ms (first streamed token)",
+        "h_first": "**time to final reply (first token)**",
         "h_metric": "metric", "h_ratio": "ratio", "h_ndec": "decisions",
         "h_decsum": "**decision latency total**", "h_llm": "generation (LLM) latency",
         "speedup": "**decision-layer speedup: {r:,.1f}x** (e2e saved {d:,.0f}ms)",
@@ -260,8 +264,11 @@ def run_verbose(graph, question, script, arm_name):
             delta = delta or {}
             step += 1
             print(f"\nSTEP {step} ▶ {node} — {NODE_DESC.get(node, '')}")
+            streamed_final = False
             for ev in delta.get("trace", []):
                 events.append(ev)
+                if ev.get("streamed") and ev.get("node") == "respond":
+                    streamed_final = True
                 _print_event(ev)
             for turn in delta.get("dialogue", []):
                 who = UI["agent"] if turn["role"] == "agent" else UI["customer"]
@@ -269,23 +276,28 @@ def run_verbose(graph, question, script, arm_name):
             if delta.get("specialist_summary"):
                 head = delta["specialist_summary"].strip().splitlines()[0]
                 print(f"      {UI['summary']}: {head[:80]}")
-            if delta.get("final_response"):
+            if delta.get("final_response") and not streamed_final:
                 print(f"      {UI['final']}\n      "
                       + delta["final_response"].strip().replace("\n", "\n      "))
     e2e = (time.perf_counter() - t0) * 1000.0
     dec = [e for e in events if e["kind"] == "decision"]
+    first_at = next((e["first_token_at"] for e in events
+                     if e.get("node") == "respond" and e.get("first_token_at")), None)
     res = {
         "arm": arm_name,
         "n_decisions": len(dec),
         "decision_ms": sum(e["latency_ms"] for e in dec),
         "llm_ms": sum(e["latency_ms"] for e in events if e["kind"] == "llm"),
         "e2e_ms": e2e,
+        "first_reply_ms": round((first_at - t0) * 1000.0, 1) if first_at else None,
         "decisions": [(e["node"], e.get("decision"), e["label"], e["latency_ms"])
                       for e in dec],
     }
     print("\n" + UI["totals"].format(arm=arm_name, n=res["n_decisions"],
                                      dec=res["decision_ms"], llm=res["llm_ms"],
                                      e2e=res["e2e_ms"]))
+    if res["first_reply_ms"]:
+        print(UI["first_line"].format(arm=arm_name, ms=res["first_reply_ms"]))
     return res
 
 
@@ -301,6 +313,9 @@ def compare(res_a, res_b):
           f"| {UI['h_ndec']} | {a['n_decisions']} | {b['n_decisions']} | |",
           f"| {UI['h_decsum']} | **{a['decision_ms']:,.0f}ms** | **{b['decision_ms']:,.0f}ms** "
           f"| {x(a['decision_ms'], b['decision_ms'])} |",
+          *([f"| {UI['h_first']} | **{a['first_reply_ms']:,.0f}ms** | **{b['first_reply_ms']:,.0f}ms** "
+             f"| {x(a['first_reply_ms'], b['first_reply_ms'])} |"]
+            if a.get('first_reply_ms') and b.get('first_reply_ms') else []),
           f"| {UI['h_llm']} | {a['llm_ms']:,.0f}ms | {b['llm_ms']:,.0f}ms "
           f"| {x(a['llm_ms'], b['llm_ms'])} |",
           f"| e2e | {a['e2e_ms']:,.0f}ms | {b['e2e_ms']:,.0f}ms "
